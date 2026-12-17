@@ -384,6 +384,7 @@ export function createWaterMaterial(normal: THREE.Texture, env: THREE.Texture | 
     injectFogUniforms(shader);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uPlayerPos = globalUniforms.uPlayerPos;
+    for (const k of ['tSceneColor', 'tSceneDepth', 'uSceneInvRes', 'uSceneOn', 'uProj'] as const) shader.uniforms[k] = globalUniforms[k];
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aFlow;\nattribute float aWidth;\nvarying vec2 vWUv;\nvarying vec3 vWPos;\nvarying float vFlow;\nvarying float vWidth;')
       .replace(
@@ -391,7 +392,7 @@ export function createWaterMaterial(normal: THREE.Texture, env: THREE.Texture | 
         '#include <begin_vertex>\nvWUv = uv;\nvFlow = aFlow;\nvWidth = aWidth;\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uPlayerPos;\nvarying vec2 vWUv;\nvarying vec3 vWPos;\nvarying float vFlow;\nvarying float vWidth;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uPlayerPos;\nuniform sampler2D tSceneColor;\nuniform sampler2D tSceneDepth;\nuniform vec2 uSceneInvRes;\nuniform float uSceneOn;\nuniform mat4 uProj;\nvec2 wRef;\nvarying vec2 vWUv;\nvarying vec3 vWPos;\nvarying float vFlow;\nvarying float vWidth;')
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
@@ -411,7 +412,15 @@ export function createWaterMaterial(normal: THREE.Texture, env: THREE.Texture | 
         float wPd = length(wToP);
         float wNear = step(abs(uPlayerPos.y - vWPos.y), 1.1) * (1.0 - smoothstep(0.25, 1.9, wPd));
         float wRing = pow(0.5 + 0.5 * sin(wPd * 13.0 - uTime * 6.0), 5.0) * wNear;
-        float wFoam = clamp(wStreak * 0.24 + wBank * 0.55 + wRing * 0.16, 0.0, 1.0);
+        // Depth of water under this pixel (m along the view ray), from the solid scene behind it.
+        vec2 wSuv = gl_FragCoord.xy * uSceneInvRes;
+        float wTh = uSceneOn > 0.5 ? max(texture2D(tSceneDepth, wSuv).r - vViewPosition.z, 0.0) : 1e3;
+        // White water where the surface meets rock, walls, banks and legs, broken up by the current.
+        float wShore = (1.0 - smoothstep(0.0, 0.16, wTh)) * smoothstep(0.45, 0.75, s1 * 0.6 + s2 * 0.5)
+          * (1.0 - smoothstep(40.0, 110.0, vViewPosition.z));
+        float wFoam = uSceneOn > 0.5
+          ? clamp(wStreak * 0.17 + wBank * 0.12 + wRing * 0.16 + wShore * 0.6, 0.0, 1.0)
+          : clamp(wStreak * 0.24 + wBank * 0.55 + wRing * 0.16, 0.0, 1.0);
         // Shallower and greener toward the banks, foam over the top.
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.16, 0.14), smoothstep(0.35, 1.0, wEdge) * min(wFl * 2.0, 1.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.66, 0.64), wFoam);
@@ -423,7 +432,42 @@ export function createWaterMaterial(normal: THREE.Texture, env: THREE.Texture | 
       )
       .replace(
         '#include <opaque_fragment>',
-        /* glsl */ `{
+        /* glsl */ `if (uSceneOn > 0.5) {
+          // The bed seen through the surface, bent by the ripples (never pulling in things in front).
+          vec2 ruv = wSuv + wRef * 0.05 * min(wTh, 1.2) / max(vViewPosition.z * 0.12, 1.0);
+          float rz = texture2D(tSceneDepth, ruv).r;
+          if (rz < vViewPosition.z) { ruv = wSuv; rz = texture2D(tSceneDepth, wSuv).r; }
+          float th = max(rz - vViewPosition.z, 0.0);
+          // Light lost through the water column, red first: clear shallows, green-teal depths.
+          vec3 trans = exp(-vec3(1.5, 0.5, 0.42) * th);
+          vec3 body = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          vec3 under = texture2D(tSceneColor, ruv).rgb * trans + body * (1.0 - trans.g);
+          vec3 P = -vViewPosition;
+          vec3 Rv = reflect(normalize(P), normal);
+          float F = 0.02 + 0.98 * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 5.0);
+          vec3 ssr = vec3(0.0);
+          float hit = 0.0;
+          float stepLen = 0.18;
+          vec3 Q = P;
+          for (int i = 0; i < 24; i++) {
+            Q += Rv * stepLen;
+            stepLen *= 1.16;
+            vec4 c = uProj * vec4(Q, 1.0);
+            vec2 suv = c.xy / c.w * 0.5 + 0.5;
+            if (c.w <= 0.0 || suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) break;
+            float sz = texture2D(tSceneDepth, suv).r;
+            float behind = -Q.z - sz;
+            if (behind > 0.0 && behind < stepLen * 2.0 + 0.2) {
+              vec2 e = smoothstep(0.0, 0.12, suv) * smoothstep(1.0, 0.88, suv);
+              hit = e.x * e.y * (1.0 - float(i) / 24.0);
+              ssr = texture2D(tSceneColor, suv).rgb;
+              break;
+            }
+          }
+          vec3 spec = reflectedLight.directSpecular + mix(reflectedLight.indirectSpecular, ssr * F, hit);
+          outgoingLight = mix(under * (1.0 - F * hit) + spec, outgoingLight, wFoam);
+          diffuseColor.a = 1.0;
+        } else {
           // Sky glow on calm water would otherwise read as one pale sheet: keep it deep and teal,
           // and leave the foam as it is.
           float wL = dot(outgoingLight, vec3(0.333));
@@ -446,12 +490,13 @@ export function createWaterMaterial(normal: THREE.Texture, env: THREE.Texture | 
           if (wNear > 0.001) wXY += (wToP / max(wPd, 0.05)) * cos(wPd * 13.0 - uTime * 6.0) * wNear * 0.35;
           // Far water calms down instead of sparkling into noise.
           float wS = normalScale.x * (1.0 + wFl * 0.5) * mix(1.0, 0.4, smoothstep(25.0, 220.0, length(vViewPosition)));
+          wRef = wXY * wS;
           vec3 wn = normalize(vec3(wXY.x * wS, 1.0, wXY.y * wS));
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
         }`,
       );
   };
-  m.customProgramCacheKey = () => 'water6';
+  m.customProgramCacheKey = () => 'water8';
   return m;
 }
 
@@ -461,7 +506,7 @@ export function createWaterfallMaterial(streaks: THREE.Texture, speed = 1.6, opa
   const m = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
-      { uStreak: { value: streaks }, uSpeed: { value: speed }, uOpacity: { value: opacity }, uSunDir: { value: new THREE.Vector3(0, 0.2, 1) } },
+      { uStreak: { value: streaks }, uSpeed: { value: speed }, uOpacity: { value: opacity }, uSunDir: { value: new THREE.Vector3(0, 0.2, 1) }, tSceneColor: { value: null }, uSceneInvRes: { value: null }, uSceneOn: { value: 0 } },
     ]) as Record<string, THREE.IUniform>,
     vertexShader: /* glsl */ `
       #include <common>
@@ -489,6 +534,9 @@ export function createWaterfallMaterial(streaks: THREE.Texture, speed = 1.6, opa
       uniform float uSpeed;
       uniform float uOpacity;
       uniform vec3 uSunDir;
+      uniform sampler2D tSceneColor;
+      uniform vec2 uSceneInvRes;
+      uniform float uSceneOn;
       varying vec2 vUv;
       varying vec2 vM;
       varying vec3 vWPos;
@@ -514,12 +562,23 @@ export function createWaterfallMaterial(streaks: THREE.Texture, speed = 1.6, opa
         vec3 core = vec3(0.075, 0.13, 0.13);
         vec3 aerated = vec3(0.46, 0.54, 0.54);
         vec3 col = mix(core, aerated, streak);
+        // Relief from the strand pattern, per metre of water so it holds at any distance.
+        float hgt = a1 * 0.5 + a2 * 0.35 + a3 * 0.25;
+        vec2 g = vec2(dFdx(hgt), dFdy(hgt)) / max(length(fwidth(vM)), 1e-4);
+        col *= mix(0.62, 1.3, clamp(0.5 + (g.x * 0.5 + g.y) * 0.08, 0.0, 1.0));
         col = mix(col, vec3(0.72, 0.78, 0.77), clamp(clump * 0.75 + base * 0.85, 0.0, 1.0));
         vec3 V = normalize(cameraPosition - vWPos);
         vec3 N = normalize(vWNormal) * (gl_FrontFacing ? 1.0 : -1.0);
         vec3 R = reflect(-normalize(uSunDir), N);
         col += vec3(1.0, 0.86, 0.68) * pow(max(dot(R, V), 0.0), 18.0) * a3 * 0.35;
         float alpha = clamp(0.42 + streak * 0.5 + clump * 0.3 + base * 0.4, 0.0, 1.0) * edge * top;
+        if (uSceneOn > 0.5) {
+          // Between the white ropes the sheet is glassy: the rock behind shows through, bent and darkened.
+          vec2 ruv = gl_FragCoord.xy * uSceneInvRes + vec2(a1 - 0.5, a2 - 0.5) * vec2(0.035, 0.02);
+          vec3 behind = texture2D(tSceneColor, ruv).rgb * vec3(0.5, 0.62, 0.62) + core * 0.5;
+          col = mix(behind, col, clamp(streak * 0.9 + clump + base, 0.0, 1.0));
+          alpha = mix(alpha, 1.0, 0.55) * edge * top;
+        }
         gl_FragColor = vec4(col, alpha * uOpacity);
         #include <fog_fragment>
       }`,
@@ -530,6 +589,9 @@ export function createWaterfallMaterial(streaks: THREE.Texture, speed = 1.6, opa
   });
   m.uniforms.uTime = globalUniforms.uTime;
   m.uniforms.uSunDir = globalUniforms.uSunDirWorld;
+  m.uniforms.tSceneColor = globalUniforms.tSceneColor;
+  m.uniforms.uSceneInvRes = globalUniforms.uSceneInvRes;
+  m.uniforms.uSceneOn = globalUniforms.uSceneOn;
   return m;
 }
 

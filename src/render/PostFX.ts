@@ -8,6 +8,10 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { QualitySettings } from '../systems/Quality';
+import { globalUniforms } from './HeightFog';
+
+/** See-through objects (water, waterfalls, mist, particles) and the lights they need. */
+const LATE = 5;
 
 /**
  * Renders the scene once into an HDR target with a depth texture, which is then reused by
@@ -17,6 +21,18 @@ class SceneRenderPass extends Pass {
   readonly target: THREE.WebGLRenderTarget;
   private copy: FullScreenQuad;
   private copyMat: THREE.ShaderMaterial;
+  /** Water sees the solid scene: off on LOW (one render, as before). */
+  twoPhase = false;
+  private colorCopy = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  private depthCopy = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType, format: THREE.RedFormat, depthBuffer: false });
+  private depthMat = new THREE.ShaderMaterial({
+    uniforms: { tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 1000 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: '#include <packing>\nuniform sampler2D tDepth; uniform float uNear, uFar; varying vec2 vUv; void main(){ gl_FragColor = vec4(-perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, uNear, uFar), 0.0, 0.0, 1.0); }',
+    depthTest: false,
+    depthWrite: false,
+  });
+  private depthQuad = new FullScreenQuad(this.depthMat);
 
   constructor(
     private scene: THREE.Scene,
@@ -49,12 +65,58 @@ class SceneRenderPass extends Pass {
 
   setSize(w: number, h: number): void {
     this.target.setSize(w, h);
+    this.colorCopy.setSize(w, h);
+    this.depthCopy.setSize(w, h);
+    globalUniforms.uSceneInvRes.value.set(1 / w, 1 / h);
+  }
+
+  /** See-through objects move to their own layer (re-checked every frame: materials fade in and out). */
+  private sortLayers(): void {
+    this.scene.traverse((o) => {
+      if ((o as THREE.Light).isLight) return void o.layers.enable(LATE);
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (m) o.layers.set((Array.isArray(m) ? m[0] : m).transparent ? LATE : 0);
+    });
   }
 
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget): void {
+    const cam = this.camera;
+    this.sortLayers();
+    cam.layers.set(0);
+    if (!this.twoPhase) cam.layers.enable(LATE);
+    globalUniforms.uSceneOn.value = this.twoPhase ? 1 : 0;
     renderer.setRenderTarget(this.target);
     renderer.clear();
-    renderer.render(this.scene, this.camera);
+    renderer.render(this.scene, cam);
+    if (this.twoPhase) {
+      // Copies of the solid scene for the water to look through (a target can't be read while drawn into).
+      this.copyMat.uniforms.tDiffuse.value = this.target.texture;
+      renderer.setRenderTarget(this.colorCopy);
+      this.copy.render(renderer);
+      const pc = cam as THREE.PerspectiveCamera;
+      this.depthMat.uniforms.tDepth.value = this.target.depthTexture;
+      this.depthMat.uniforms.uNear.value = pc.near;
+      this.depthMat.uniforms.uFar.value = pc.far;
+      globalUniforms.uProj.value.copy(pc.projectionMatrix);
+      renderer.setRenderTarget(this.depthCopy);
+      this.depthQuad.render(renderer);
+      globalUniforms.tSceneColor.value = this.colorCopy.texture;
+      globalUniforms.tSceneDepth.value = this.depthCopy.texture;
+      // Then everything see-through, over the solid scene and depth-tested against it.
+      const bg = this.scene.background;
+      const autoClear = renderer.autoClear;
+      const shadows = renderer.shadowMap.autoUpdate;
+      this.scene.background = null;
+      renderer.autoClear = false;
+      renderer.shadowMap.autoUpdate = false;
+      cam.layers.set(LATE);
+      renderer.setRenderTarget(this.target);
+      renderer.render(this.scene, cam);
+      cam.layers.set(0);
+      this.scene.background = bg;
+      renderer.autoClear = autoClear;
+      renderer.shadowMap.autoUpdate = shadows;
+    }
     this.copyMat.uniforms.tDiffuse.value = this.target.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.copy.render(renderer);
@@ -64,6 +126,10 @@ class SceneRenderPass extends Pass {
     this.target.dispose();
     this.copyMat.dispose();
     this.copy.dispose();
+    this.colorCopy.dispose();
+    this.depthCopy.dispose();
+    this.depthMat.dispose();
+    this.depthQuad.dispose();
   }
 }
 
@@ -230,6 +296,7 @@ export class PostFX {
     this.smaa.enabled = q.antialias === 'smaa';
     this.fxaa.enabled = q.antialias === 'fxaa';
     this.scenePass.setSamples(q.antialias === 'msaa' ? q.msaaSamples : 0);
+    this.scenePass.twoPhase = q.preset !== 'low';
   }
 
   setSize(w: number, h: number, pixelRatio: number): void {

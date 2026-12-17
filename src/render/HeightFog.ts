@@ -23,6 +23,13 @@ export const globalUniforms = {
   uSunColor: { value: new THREE.Color(1.0, 0.8, 0.6) },
   uPlayerPos: { value: new THREE.Vector3(0, -999, 0) },
   uPlayerTrail: { value: new THREE.Vector3(0, -999, 0) },
+  /** The solid scene behind see-through things (water, waterfalls): colour and view distance (m). */
+  tSceneColor: { value: null as THREE.Texture | null },
+  tSceneDepth: { value: null as THREE.Texture | null },
+  uSceneInvRes: { value: new THREE.Vector2(1, 1) },
+  uSceneOn: { value: 0 },
+  /** Camera projection, for tracing reflections across the screen. */
+  uProj: { value: new THREE.Matrix4() },
 };
 
 let installed = false;
