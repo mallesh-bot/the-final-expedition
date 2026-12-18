@@ -20,6 +20,7 @@ ROOT = bc.ROOT
 Q = os.path.normpath(os.path.join(ROOT, "..", "_tools", "quaternius"))
 OUTFITS = os.path.join(Q, "outfits", "Modular Character Outfits - Fantasy[Standard]", "Exports", "glTF (Godot-Unreal)", "Outfits")
 BASES = os.path.join(Q, "ubc", "Universal Base Characters[Standard]", "Base Characters", "Godot - UE")
+PARTS = os.path.join(os.path.dirname(OUTFITS), "Modular Parts")
 HAIR = os.path.join(Q, "ubc", "Universal Base Characters[Standard]", "Hairstyles", "Rigged to Head Bone", "glTF (Godot -Unreal)")
 
 
@@ -125,6 +126,15 @@ def main():
     for o in outfit:
         if o.type == "MESH" and (o.name.startswith("Icosphere") or any(k in o.name for k in spec.get("drop_parts", []))):
             bpy.data.objects.remove(o, do_unlink=True)
+    # Pieces from other outfits (same skeleton), so characters don't share one silhouette.
+    for part in spec.get("add_parts", []):
+        objs = imp(os.path.join(PARTS, part + ".gltf"))
+        for o in objs:
+            if o.type == "MESH" and not o.name.startswith("Icosphere"):
+                rebind(o, arm)
+        for o in objs:
+            if o.type != "MESH" or o.name.startswith("Icosphere"):
+                bpy.data.objects.remove(o, do_unlink=True)
 
     # 2. Head (+ eyes, brows) from the base character, moved onto the outfit's neck.
     base = imp(os.path.join(BASES, spec["head_from"] + ".gltf"))
@@ -187,6 +197,18 @@ def main():
                 for r in rules:
                     tint_material(obj, r, key)
 
+    # 4b. Per-character face and build (smooth spatial warps in rest pose; skin weights unchanged).
+    head_objs = [o for o in bpy.data.objects if o.type == "MESH" and (
+        spec["head_from"].split("_")[0].lower() in o.name.lower() or o.name.startswith(("Eyes", "Eyebrows"))
+        or any(h.lower() in o.name.lower() for h in spec.get("hair", [])))]
+    if spec.get("face"):
+        warp(head_objs, spec["face"], head_frame(next(o for o in head_objs if spec["head_from"].split("_")[0].lower() in o.name.lower())))
+    if spec.get("age"):
+        age_face(next(o for o in head_objs if spec["head_from"].split("_")[0].lower() in o.name.lower()),
+                 next(o for o in head_objs if o.name.startswith("Eyes")), spec["age"])
+    if spec.get("build"):
+        warp([o for o in bpy.data.objects if o.type == "MESH" and o not in head_objs], spec["build"], None)
+
     # 5. Accessories (glasses, hat) from the main pipeline's generators.
     if spec.get("gear"):
         bc._updated["done"] = False
@@ -196,6 +218,8 @@ def main():
     bpy.context.view_layer.update()
     bc.setup_lookdev_scene()
     bc.render_previews(spec, os.path.join(ROOT, "art", "characters", "previews", spec["id"]))
+    if "--previews-only" in sys.argv:
+        return
     for o in [o for o in bpy.data.objects if o.type in {"LIGHT", "CAMERA"}]:
         bpy.data.objects.remove(o, do_unlink=True)
 
@@ -206,6 +230,105 @@ def main():
     bc.export_glb(spec, arm, out)
     with open(os.path.join(ROOT, "art", "characters", f"{spec['id']}.meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
+
+
+def head_frame(head_obj):
+    """Centre and half-extents of the skull/face (neck stub excluded), world space."""
+    co = np.array([tuple(head_obj.matrix_world @ v.co) for v in head_obj.data.vertices])
+    co = co[co[:, 2] > np.percentile(co[:, 2], 25)]
+    lo, hi = co.min(0), co.max(0)
+    return (lo + hi) / 2, (hi - lo) / 2
+
+
+def warp(objs, ops, frame):
+    """Each op: centre/radius (ellipsoid, in head units of half-extent when frame is given — x right,
+    y back (-y = face), z up — else metres), scale about the centre and/or move, smooth falloff."""
+    c0, half = (np.zeros(3), np.ones(3)) if frame is None else frame
+    for o in objs:
+        mw = np.array(o.matrix_world)
+        inv = np.linalg.inv(mw)
+        n = len(o.data.vertices)
+        co = np.empty(n * 3, np.float32)
+        o.data.vertices.foreach_get("co", co)
+        p = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+        q = (p - c0) / half
+        d = np.zeros_like(p)
+        for op in ops:
+            c = np.array(op["center"], float)
+            r = np.array(op.get("radius", [9, 9, 9]), float)
+            t = np.clip(1 - np.sqrt((((q - c) / r) ** 2).sum(1)), 0, 1)
+            wt = (t * t * (3 - 2 * t))[:, None]
+            s = np.array(op.get("scale", [1, 1, 1]), float)
+            mv = np.array(op.get("move", [0, 0, 0]), float)
+            d += wt * (((q - c) * (s - 1) + mv) * half)
+        p = p + d
+        o.data.vertices.foreach_set("co", ((p - mw[:3, 3]) @ inv[:3, :3].T).astype(np.float32).ravel())
+        o.data.update()
+
+
+def age_face(head, eyes, strength):
+    """Paint soft age creases (smile lines, crow's feet, brow furrow, under-eye) into the head texture,
+    placed from landmarks (eye centres, nose tip) so they follow the face whatever its warp."""
+    c0, half = head_frame(head)
+    norm = lambda o: (np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices]) - c0) / half
+    e = norm(eyes)
+    ex = float(np.abs(e[:, 0]).mean())
+    ez = float(e[:, 2].mean())
+    hq = norm(head)
+    mid = hq[np.abs(hq[:, 0]) < 0.08]
+    nz = float(mid[np.argmin(mid[:, 1]), 2])
+    s = ez - nz
+    mz = nz - 0.6 * s
+    segs = []  # (x0, z0, x1, z1, width, weight), mirrored
+    for side in (1, -1):
+        X = lambda f: side * f * ex
+        segs += [
+            (X(0.5), nz - 0.1 * s, X(0.95), mz - 0.15 * s, 0.13 * s, 1.0),   # nasolabial
+            (X(0.72), mz - 0.05 * s, X(0.78), mz - 0.55 * s, 0.1 * s, 0.55),  # marionette
+            (X(1.45), ez + 0.02 * s, X(1.8), ez + 0.22 * s, 0.06 * s, 0.6),   # crow's feet
+            (X(1.45), ez - 0.02 * s, X(1.85), ez - 0.02 * s, 0.06 * s, 0.6),
+            (X(1.45), ez - 0.06 * s, X(1.8), ez - 0.26 * s, 0.06 * s, 0.6),
+            (X(0.6), ez - 0.38 * s, X(1.3), ez - 0.3 * s, 0.15 * s, 0.6),     # under-eye
+            (X(0.18), ez + 0.3 * s, X(0.22), ez + 0.7 * s, 0.07 * s, 0.45),    # brow furrow
+        ]
+    segs = np.array(segs, float)
+
+    def crease(q):
+        out = np.zeros(len(q))
+        for x0, z0, x1, z1, wd, wt in segs:
+            a = np.array([x0, z0]); b = np.array([x1, z1]); p = q[:, [0, 2]]
+            t = np.clip(((p - a) @ (b - a)) / max((b - a) @ (b - a), 1e-9), 0, 1)
+            d = np.linalg.norm(p - (a + t[:, None] * (b - a)), axis=1)
+            out = np.maximum(out, wt * np.exp(-(d / wd) ** 2))
+        return out * np.clip((-q[:, 1] - 0.15) / 0.3, 0, 1)  # front of the face only
+
+    node, _ = bc.base_color_image(head.material_slots[0].material)
+    px, w, h = bc.image_pixels(node.image)
+    me = head.data
+    me.calc_loop_triangles()
+    uvl = me.uv_layers.active.data
+    for lt in me.loop_triangles:
+        uv = np.array([tuple(uvl[l].uv) for l in lt.loops]) * [w, h]
+        P = hq[list(lt.vertices)]
+        lo = np.floor(uv.min(0)).astype(int); hi = np.ceil(uv.max(0)).astype(int)
+        xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        pts = np.stack([xs.ravel() + 0.5, ys.ravel() + 0.5], 1)
+        T = np.array([uv[1] - uv[0], uv[2] - uv[0]]).T
+        if abs(np.linalg.det(T)) < 1e-9:
+            continue
+        bc2 = np.linalg.solve(T, (pts - uv[0]).T).T
+        bary = np.column_stack([1 - bc2.sum(1), bc2])
+        ok = (bary >= -0.02).all(1) & (xs.ravel() >= 0) & (xs.ravel() < w) & (ys.ravel() >= 0) & (ys.ravel() < h)
+        if not ok.any():
+            continue
+        c = crease(bary[ok] @ P)
+        yy, xx = ys.ravel()[ok], xs.ravel()[ok]
+        px[yy, xx, :3] *= (1 - strength * c)[:, None]
+    img = bpy.data.images.new(node.image.name + "_aged", w, h, alpha=True)
+    img.pixels.foreach_set(px.ravel())
+    img.pack()
+    node.image = img
+    print("[character]", f"age_face ex={ex:.2f} ez={ez:.2f} nz={nz:.2f}", flush=True)
 
 
 def gear_head(spec, arm, head_obj):

@@ -1,13 +1,13 @@
 {
   "id": "elder",
   "name": "Elder",
-  "notes": "Doña Ayme Anca, Tamsa Alta elder (epilogue). Muted terracotta wool blouse, dark woven corset and trousers, grey hair in buns. Quaternius CC0 kits, original combination.",
+  "notes": "Do\u00c3\u00b1a Ayme Anca, Tamsa Alta elder (epilogue). Muted terracotta wool blouse, dark woven corset and trousers, grey hair in buns. Quaternius CC0 kits, original combination.",
   "legacy_clips_from": "ines",
   "outfit": "Female_Peasant",
   "drop_parts": [],
   "head_from": "Superhero_Female_FullBody",
   "hair": [
-    "Hair_Buns",
+    "Hair_Long",
     "Eyebrows_Female"
   ],
   "recolor": {
@@ -19,9 +19,9 @@
       ],
       "min_sat": -1,
       "color": [
-        0.8,
-        0.64,
-        0.52
+        0.58,
+        0.48,
+        0.44
       ]
     },
     "Peasant_Arms": {
@@ -67,7 +67,20 @@
       ],
       "contrast": 0.85
     },
-    "Hair_Buns": {
+    "Eyebrows": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.32,
+        0.31,
+        0.3
+      ],
+      "contrast": 0.8
+    },
+    "Hair_Long": {
       "hue": [
         0,
         360
@@ -80,18 +93,130 @@
       ],
       "contrast": 0.95
     },
-    "Eyebrows": {
+    "Eyes": {
       "hue": [
         0,
-        360
+        60
       ],
-      "min_sat": -1,
+      "min_sat": 0.2,
       "color": [
-        0.4,
-        0.4,
-        0.39
+        0.18,
+        0.11,
+        0.07
       ],
-      "contrast": 0.8
+      "contrast": 0.9
     }
-  }
+  },
+  "face": [
+    {
+      "center": [
+        0,
+        -0.3,
+        -0.55
+      ],
+      "radius": [
+        1.3,
+        1.2,
+        0.5
+      ],
+      "scale": [
+        1.08,
+        1,
+        1
+      ],
+      "move": [
+        0,
+        0,
+        -0.03
+      ]
+    },
+    {
+      "center": [
+        0.55,
+        -0.6,
+        -0.3
+      ],
+      "radius": [
+        0.4,
+        0.5,
+        0.35
+      ],
+      "move": [
+        0.02,
+        0,
+        -0.05
+      ]
+    },
+    {
+      "center": [
+        -0.55,
+        -0.6,
+        -0.3
+      ],
+      "radius": [
+        0.4,
+        0.5,
+        0.35
+      ],
+      "move": [
+        -0.02,
+        0,
+        -0.05
+      ]
+    },
+    {
+      "center": [
+        0,
+        -1,
+        -0.15
+      ],
+      "radius": [
+        0.35,
+        0.5,
+        0.35
+      ],
+      "scale": [
+        1.1,
+        1,
+        1.04
+      ]
+    },
+    {
+      "center": [
+        0,
+        -1,
+        -0.42
+      ],
+      "radius": [
+        0.4,
+        0.4,
+        0.12
+      ],
+      "scale": [
+        1,
+        1,
+        0.75
+      ]
+    }
+  ],
+  "build": [
+    {
+      "center": [
+        0,
+        0,
+        0.98
+      ],
+      "radius": [
+        0.4,
+        0.3,
+        0.25
+      ],
+      "scale": [
+        1.07,
+        1.07,
+        1
+      ]
+    }
+  ],
+  "age": 0.4
 }

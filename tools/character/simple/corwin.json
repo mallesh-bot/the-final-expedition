@@ -4,16 +4,240 @@
   "notes": "Corwin Aldercott (antagonist, 52). Expensive expedition gear worn like a suit: navy-charcoal field jacket, stone trousers, polished brown boots; silver hair and neat grey beard. Quaternius CC0 kits, original combination.",
   "legacy_clips_from": "toby",
   "outfit": "Male_Ranger",
-  "drop_parts": ["Head_Hood", "Acc_Pauldron"],
+  "drop_parts": [
+    "Head_Hood",
+    "Acc_Pauldron",
+    "Ranger_Body",
+    "Ranger_Arms"
+  ],
   "head_from": "Superhero_Male_FullBody",
-  "hair": ["Hair_SimpleParted", "Hair_Beard", "Eyebrows_Regular"],
+  "hair": [
+    "Hair_SimpleParted",
+    "Hair_Beard",
+    "Eyebrows_Regular"
+  ],
   "recolor": {
-    "Ranger_Arms": { "hue": [70, 170], "min_sat": 0.15, "color": [0.13, 0.16, 0.21], "contrast": 0.85 },
-    "Ranger_Body": { "hue": [70, 170], "min_sat": 0.15, "color": [0.13, 0.16, 0.21], "contrast": 0.85 },
-    "Ranger_Legs": { "hue": [70, 170], "min_sat": 0.15, "color": [0.52, 0.48, 0.39], "contrast": 0.8 },
-    "Ranger_Feet": { "hue": [5, 50], "min_sat": 0.2, "color": [0.3, 0.17, 0.09], "contrast": 0.9 },
-    "Hair_SimpleParted": { "hue": [0, 360], "min_sat": -1, "color": [0.5, 0.5, 0.5], "contrast": 0.9 },
-    "Hair_Beard": { "hue": [0, 360], "min_sat": -1, "color": [0.42, 0.41, 0.4], "contrast": 0.9 },
-    "Eyebrows": { "hue": [0, 360], "min_sat": -1, "color": [0.3, 0.29, 0.28], "contrast": 0.8 }
-  }
+    "Ranger_Legs": {
+      "hue": [
+        70,
+        170
+      ],
+      "min_sat": 0.15,
+      "color": [
+        0.52,
+        0.48,
+        0.39
+      ],
+      "contrast": 0.8
+    },
+    "Ranger_Feet": {
+      "hue": [
+        5,
+        50
+      ],
+      "min_sat": 0.2,
+      "color": [
+        0.3,
+        0.17,
+        0.09
+      ],
+      "contrast": 0.9
+    },
+    "Hair_SimpleParted": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "contrast": 0.9
+    },
+    "Hair_Beard": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.42,
+        0.41,
+        0.4
+      ],
+      "contrast": 0.9
+    },
+    "Eyebrows": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.3,
+        0.29,
+        0.28
+      ],
+      "contrast": 0.8
+    },
+    "Peasant_Body": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "max_sat": 0.3,
+      "min_val": 0.5,
+      "color": [
+        0.12,
+        0.15,
+        0.22
+      ],
+      "contrast": 0.85
+    },
+    "Peasant_Arms": [
+      {
+        "mode": "tint",
+        "hue": [
+          0,
+          55
+        ],
+        "min_sat": 0.27,
+        "min_val": 0.4,
+        "color": [
+          0.95,
+          0.85,
+          0.78
+        ]
+      },
+      {
+        "hue": [
+          15,
+          75
+        ],
+        "min_sat": -1,
+        "max_sat": 0.26,
+        "min_val": 0.5,
+        "color": [
+          0.12,
+          0.15,
+          0.22
+        ],
+        "contrast": 0.85
+      }
+    ],
+    "Eyes": {
+      "hue": [
+        0,
+        60
+      ],
+      "min_sat": 0.2,
+      "color": [
+        0.32,
+        0.42,
+        0.52
+      ],
+      "contrast": 0.9
+    }
+  },
+  "add_parts": [
+    "Male_Peasant_Body",
+    "Male_Peasant_Arms"
+  ],
+  "face": [
+    {
+      "center": [
+        0,
+        -0.2,
+        -0.75
+      ],
+      "radius": [
+        1.2,
+        1.4,
+        0.6
+      ],
+      "move": [
+        0,
+        0,
+        -0.06
+      ]
+    },
+    {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": [
+        2,
+        2,
+        2
+      ],
+      "scale": [
+        0.95,
+        1,
+        1.02
+      ]
+    },
+    {
+      "center": [
+        0,
+        -1,
+        -0.15
+      ],
+      "radius": [
+        0.35,
+        0.5,
+        0.4
+      ],
+      "scale": [
+        0.95,
+        1.15,
+        1.08
+      ],
+      "move": [
+        0,
+        -0.03,
+        0
+      ]
+    },
+    {
+      "center": [
+        0,
+        -0.9,
+        0.25
+      ],
+      "radius": [
+        0.9,
+        0.4,
+        0.25
+      ],
+      "move": [
+        0,
+        -0.03,
+        -0.02
+      ]
+    }
+  ],
+  "build": [
+    {
+      "center": [
+        0,
+        0,
+        1.25
+      ],
+      "radius": [
+        0.35,
+        0.3,
+        0.3
+      ],
+      "scale": [
+        0.96,
+        0.96,
+        1
+      ]
+    }
+  ]
 }

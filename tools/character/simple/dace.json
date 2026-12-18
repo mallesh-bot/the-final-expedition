@@ -4,16 +4,211 @@
   "notes": "Dace Holloway (demolitions foreman). Practical contractor kit: olive-drab work jacket with a leather shoulder guard, charcoal cargo trousers, black boots, buzzed hair. Quaternius CC0 kits, original combination.",
   "legacy_clips_from": "toby",
   "outfit": "Male_Ranger",
-  "drop_parts": ["Head_Hood"],
+  "drop_parts": [
+    "Head_Hood",
+    "Ranger_Legs"
+  ],
   "head_from": "Superhero_Male_FullBody",
-  "hair": ["Hair_Buzzed", "Eyebrows_Regular"],
+  "hair": [
+    "Hair_Buzzed",
+    "Eyebrows_Regular"
+  ],
   "recolor": {
-    "SuperHero_Male": { "mode": "tint", "hue": [0, 360], "min_sat": -1, "color": [0.78, 0.6, 0.48] },
-    "Ranger_Arms": { "hue": [70, 170], "min_sat": 0.15, "color": [0.25, 0.27, 0.17], "contrast": 0.85 },
-    "Ranger_Body": { "hue": [70, 170], "min_sat": 0.15, "color": [0.25, 0.27, 0.17], "contrast": 0.85 },
-    "Ranger_Legs": { "hue": [70, 170], "min_sat": 0.15, "color": [0.12, 0.12, 0.12], "contrast": 0.85 },
-    "Ranger_Feet": { "hue": [5, 50], "min_sat": 0.2, "color": [0.06, 0.055, 0.05], "contrast": 0.9 },
-    "Hair_Buzzed": { "hue": [0, 360], "min_sat": -1, "color": [0.2, 0.15, 0.1], "contrast": 0.9 },
-    "Eyebrows": { "hue": [0, 360], "min_sat": -1, "color": [0.18, 0.13, 0.09], "contrast": 0.8 }
-  }
+    "SuperHero_Male": {
+      "mode": "tint",
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.78,
+        0.6,
+        0.48
+      ]
+    },
+    "Ranger_Arms": {
+      "hue": [
+        70,
+        170
+      ],
+      "min_sat": 0.15,
+      "color": [
+        0.25,
+        0.27,
+        0.17
+      ],
+      "contrast": 0.85
+    },
+    "Ranger_Body": {
+      "hue": [
+        70,
+        170
+      ],
+      "min_sat": 0.15,
+      "color": [
+        0.25,
+        0.27,
+        0.17
+      ],
+      "contrast": 0.85
+    },
+    "Ranger_Feet": {
+      "hue": [
+        5,
+        50
+      ],
+      "min_sat": 0.2,
+      "color": [
+        0.06,
+        0.055,
+        0.05
+      ],
+      "contrast": 0.9
+    },
+    "Hair_Buzzed": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.2,
+        0.15,
+        0.1
+      ],
+      "contrast": 0.9
+    },
+    "Eyebrows": {
+      "hue": [
+        0,
+        360
+      ],
+      "min_sat": -1,
+      "color": [
+        0.18,
+        0.13,
+        0.09
+      ],
+      "contrast": 0.8
+    },
+    "Peasant_Legs": {
+      "hue": [
+        0,
+        70
+      ],
+      "min_sat": 0.1,
+      "color": [
+        0.14,
+        0.14,
+        0.13
+      ],
+      "contrast": 0.85
+    },
+    "Eyes": {
+      "hue": [
+        0,
+        60
+      ],
+      "min_sat": 0.2,
+      "color": [
+        0.22,
+        0.14,
+        0.08
+      ],
+      "contrast": 0.9
+    }
+  },
+  "add_parts": [
+    "Male_Peasant_Legs"
+  ],
+  "face": [
+    {
+      "center": [
+        0,
+        -0.1,
+        -0.6
+      ],
+      "radius": [
+        1.3,
+        1.3,
+        0.55
+      ],
+      "scale": [
+        1.12,
+        1.05,
+        1
+      ]
+    },
+    {
+      "center": [
+        0,
+        -0.9,
+        0.3
+      ],
+      "radius": [
+        1.0,
+        0.4,
+        0.25
+      ],
+      "move": [
+        0,
+        -0.03,
+        -0.015
+      ]
+    },
+    {
+      "center": [
+        0,
+        -1,
+        -0.2
+      ],
+      "radius": [
+        0.4,
+        0.5,
+        0.35
+      ],
+      "scale": [
+        1.12,
+        1,
+        0.96
+      ]
+    }
+  ],
+  "build": [
+    {
+      "center": [
+        0,
+        0,
+        1.35
+      ],
+      "radius": [
+        0.45,
+        0.3,
+        0.35
+      ],
+      "scale": [
+        1.07,
+        1.08,
+        1
+      ]
+    },
+    {
+      "center": [
+        0,
+        0,
+        1.62
+      ],
+      "radius": [
+        0.12,
+        0.12,
+        0.1
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1
+      ]
+    }
+  ]
 }
