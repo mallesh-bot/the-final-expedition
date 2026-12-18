@@ -6,11 +6,13 @@
 
 ![The Final Expedition — main menu](docs/screenshots/main-menu.jpg)
 
+### 🌐 [**Play now → thefinalexpedition.pages.dev**](https://thefinalexpedition.pages.dev)
+
 `5 chapters + epilogue` · `Three.js` · `TypeScript` · `WebGL 2` · `Original story · procedural world · CC0 characters`
 
 </div>
 
-> 🧭 **v0.2: the whole story is playable**, from the river landing to the last ribbon: five chapters and an epilogue. Chapter 1 is the most polished; Chapters 2–5 and the epilogue are complete and tested end to end, and visual polish continues.
+> 🚀 **v1.0: launched.** The whole story is playable in the browser, from the river landing to the last ribbon: five chapters and an epilogue, tested end to end. Hosted on Cloudflare Pages.
 
 ---
 
@@ -20,7 +22,11 @@ With her old friend **Toby** guarding the boat and talking on the radio, Ines go
 
 ## ▶️ Play the Game
 
-> **No public deployment yet.** The game runs locally in any modern desktop browser with WebGL 2.
+**Online:** open **https://thefinalexpedition.pages.dev** in a desktop browser with WebGL 2 (Chrome or Edge recommended). Nothing to install.
+
+> Some school, office and ISP web filters block every `*.pages.dev` address. If the page won't open, try another network such as mobile data.
+
+**Locally:**
 
 ```bash
 npm install
@@ -47,7 +53,9 @@ When a chapter ends, **Continue** takes you into the next one with your finds ca
 | `node scripts/hero-frames.mjs <id> [preset]` | Capture a chapter's PRD §55 hero frames (no UI) plus per-frame draw/triangle counts |
 | `node scripts/softlock-test.mjs` | Force a death at every checkpoint of Chapters 2–5 + epilogue and verify the respawn |
 | `npm run shots:chapter -- <id>` | Screenshot every checkpoint of a chapter into `playtest-output/` |
-| `npm run gen:character` | Regenerate the temporary character models |
+| `blender -b -P tools/character/build_simple.py -- tools/character/simple/<id>.json` | Rebuild a character GLB (`ines`, `toby`, `corwin`, `dace`, `elder`); add `--previews-only` for review renders only |
+| `node scripts/cast-shots.mjs` | In-game close-ups of the supporting cast (needs `npm run dev`) |
+| `node scripts/water-shots.mjs` | Water before/after comparison shots (needs `npm run dev`) |
 | `http://localhost:5173/?debug` | FPS / draw-call overlay + automation hooks |
 
 </details>
@@ -147,7 +155,13 @@ The whole story, including characters, history, the artifact, the ending and unr
   - colour grading, film grain and vignette;
   - height fog that glows toward the sun;
   - fake volumetric light shafts, a procedural sky, and dynamic sun shadows.
-- 💧 **Water:** a scrolling-normal river and pool, and a layered waterfall with falling droplets, splash, mist and ripples on the pool.
+- 💧 **Water** (MEDIUM preset and above):
+  - you see the stones and riverbed through the surface, bent by the ripples;
+  - shallow water is clear and deep water turns green-teal, coloured by its real depth;
+  - screen-space reflections of the rocks, walls and light around it;
+  - broken white foam where the water meets rock, banks and Ines's legs;
+  - waterfalls that let the rock show through their thin parts, with droplets, splash, mist and ripples on the pool.
+- 🧑‍🤝‍🧑 **A distinct cast:** Ines, Toby, Corwin, Dace and Doña Ayme each have their own outfit, face shape, build, hair, skin tone and eye colour, all sharing one skeleton and 39 animation clips.
 - ⚙️ **Graphics presets LOW / MEDIUM / HIGH / ULTRA:**
   - every preset uses **dynamic resolution** to hold its frame-time target (LOW 30 fps, MEDIUM 50, HIGH/ULTRA 60);
   - LOW cuts the real costs found by profiling: resolution, alpha-tested foliage overdraw and tree shadows;
@@ -273,6 +287,29 @@ Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a
 </tr>
 </table>
 
+### Later Chapters
+<table>
+<tr>
+<td colspan="2"><img src="docs/screenshots/flooded-passage.jpg" alt="Chapter 5 flooded passage"/></td>
+</tr>
+<tr>
+<td colspan="2"><em>Chapter 5: wading the flooded passage. The water shows the stones beneath it and reflects the walls.</em></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/corwin-camp.jpg" alt="Corwin at his camp"/></td>
+<td width="50%"><img src="docs/screenshots/ayme-village.jpg" alt="Doña Ayme in Tamsa Alta"/></td>
+</tr>
+<tr>
+<td><em>Chapter 4: Corwin waiting at his camp on the great bridge.</em></td>
+<td><em>Epilogue: Doña Ayme hands over Marta's photograph.</em></td>
+</tr>
+</table>
+
+### The Cast
+<img src="docs/screenshots/cast.jpg" alt="Ines, Toby, Corwin, Dace and Doña Ayme"/>
+
+<em>Left to right: Ines, Toby, Corwin, Dace and Doña Ayme (Blender look-dev renders of the in-game models).</em>
+
 ### UI
 <table>
 <tr>
@@ -285,7 +322,7 @@ Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a
 </tr>
 </table>
 
-<sub>Screenshots are real in-engine captures (HIGH preset, 1600×900), regenerated with <code>node scripts/readme-shots.mjs</code> while the dev server is running.</sub>
+<sub>Screenshots are real in-engine captures on the HIGH preset. The Chapter 1 shots (1600×900) are regenerated with <code>node scripts/readme-shots.mjs</code>, and the later-chapter shots (1280×720) with <code>node scripts/hero-frames.mjs &lt;chapter&gt;</code>, while the dev server is running.</sub>
 
 ---
 
@@ -300,11 +337,61 @@ Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a
 | **Web Audio API** | Every sound is synthesized live: noise-based ambience, spatial emitters, one-shot sound effects, a generated reverb and the adaptive music. |
 | **HTML / CSS** | Menus, HUD, subtitles, journal, settings and minimap (a 2D canvas). |
 | **localStorage** | Versioned save slots and settings. There is no backend. |
-| **Node.js** | `scripts/gen-temp-character.mjs` builds the rigged, animated character GLBs using Three.js' `GLTFExporter`. |
+| **Blender** `4.5` *(build only)* | Runs headless to assemble, recolour, reshape, animate and export the five character GLBs (`tools/character/`). |
+| **Cloudflare Pages** | Hosting: builds and serves the static site from the GitHub `master` branch. |
 | **Playwright** *(dev only)* | An automated Chapter 1 playtest (52 checks), a collision test (14 checks), animation checks (15: hands and feet stay on their holds, no pose drift, leap and air steering), playthroughs of every later chapter (Chapters 2–5 + epilogue, 56 checks), a chapter-flow test (8), a production-build test served from a sub-folder (6), and frame-by-frame animation contact sheets (`npm run anim:sheet`), plus screenshot and performance scripts. They run in installed Chrome with the right GPU backend for each OS, and wait in *game* time, so results don't depend on GPU speed. |
 | **Vitest** *(dev only)* | Unit tests for the motor, collision, puzzle, traversal data, input, cinematics and quality systems (`npm test`). |
 
-**Everything visible and audible is generated by project code** (textures, terrain, vegetation, ruins, props, sound and music), **except the characters and the voices**. Every line of dialogue is voiced. The performances are synthesized offline with the open Kokoro-82M voice model (Apache-2.0) by `tools/voice/generate.mjs`. Those are assembled from Quaternius' CC0 character kits by the Blender pipeline in `tools/character/`. See [`ASSET_LICENSES.md`](ASSET_LICENSES.md).
+**Almost everything visible and audible is generated by project code**: terrain, vegetation, ruins, props, sound and music. The exceptions are all free and openly licensed:
+- **Characters** are assembled from Quaternius' CC0 character kits by the Blender pipeline in `tools/character/`.
+- **Voices:** every line of dialogue is voiced, synthesized offline with the open Kokoro-82M voice model (Apache-2.0) by `tools/voice/generate.mjs`.
+- **Surface textures** (cliff, stone, ground, grass and bark) come from ambientCG's CC0 scans, prepared by `tools/textures/build_textures.py`.
+
+See [`ASSET_LICENSES.md`](ASSET_LICENSES.md).
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    main["main.ts: boot, GPU probe, picks a quality preset"] --> Game
+    Game["Game: state machine (boot · menu · playing · paused · journal · transition · ended) + main loop"] --> Clock["GameClock: pausable, time-scaled"]
+    Game --> Input["InputManager: keyboard/mouse, gamepad, touch → actions"]
+    Game --> CM["ChapterManager: lazy-loads one chapter at a time (dynamic import)"]
+    CM --> Ch["Chapter (ChapterBase + LevelKit): world build, triggers, puzzles, NPCs, cinematics"]
+    Game --> Player["Player: traversal state machine + CharacterMotor + CameraRig"]
+    Game --> Sys["Systems: Dialogue · Interaction · Audio · Save · Quality/DynamicResolution"]
+    Ch -. "EventBus (checkpoint, puzzle, collectible…)" .-> Sys
+    Game --> R["Renderer + PostFX"]
+```
+
+- **The main loop.** Each frame reads input, then advances the simulation in fixed substeps of at most 1/60 s: player, then chapter, then dialogue and interaction. Movement and puzzles therefore behave the same at 15 or 144 FPS. The camera, animation and rendering run once per frame after that.
+- **Chapters are plug-ins.** Each one implements the `Chapter` interface (load, build, update, checkpoints, hero frames, minimap) on top of `ChapterBase`, and builds its world with the shared `LevelKit` toolbox: terrain, rocks, ruins, vegetation and water. `ChapterManager` loads only the chapter you are in, so the first download stays small.
+- **Systems talk through events.** Chapters emit events such as `checkpoint`, `puzzle:solved` and `collectible:found`. Saving, the HUD, the journal and the audio react to them, so chapters never reach into UI code.
+- **State is snapshot-based.** Anything that must survive a save registers as a `Persistable` in the `StateRegistry`. A save is a versioned snapshot with migrations, kept in `localStorage`; there is no backend.
+- **The render pipeline.** On MEDIUM and above, each frame renders in two passes:
+  1. Solid geometry is drawn first, and its colour and depth are copied.
+  2. Water, glass and other transparent surfaces are drawn on top, using those copies for refraction, depth-based colour, foam and screen-space reflections.
+
+  Post-processing comes next: GTAO, bloom, height fog, depth of field, grading and SMAA/FXAA. Dynamic resolution holds each preset's frame-rate target.
+- **Characters share one rig.** All five characters use the same UE-style 65-bone skeleton. A single animation driver plays the shared clips, and foot IK, look-at and additive layers sit on top.
+
+## 🛠️ How We Built It
+
+1. **Story first.** The plot, characters, history and ending were locked in [`STORY_BIBLE.md`](STORY_BIBLE.md) before any level was built.
+2. **A world from code.** Every level is generated in TypeScript: heightfield terrain, procedural rock and ruin kits, instanced vegetation, and hand-placed traversal data (climb walls, ledges, jumps). Custom GLSL shaders cover rock, foliage, sky, fog, water and waterfalls.
+3. **Characters in Blender.** `tools/character/build_simple.py` runs Blender headless. For each character it:
+   - assembles a body from Quaternius' CC0 outfit pieces, heads and hairstyles, mixing pieces so no two people share a silhouette;
+   - recolours the textures selectively, so leather and buckles keep their detail;
+   - warps the face shape and body build;
+   - paints age creases for Doña Ayme;
+   - retargets 39 animation clips and exports a GLB.
+
+   Each character is a small JSON spec in `tools/character/simple/`.
+4. **Voices.** Each line of dialogue is synthesized offline with Kokoro-82M (`tools/voice/generate.mjs`). Only changed lines are regenerated.
+5. **Tested by robots, judged by eye.** Playwright plays the game in real Chrome: an end-to-end Chapter 1 playthrough, playthroughs of every later chapter, collision sweeps, animation checks, softlock and respawn tests at every checkpoint, and a production-build test. Vitest covers the core systems. Every visual change is also judged on before/after screenshots and contact sheets, not only on passing tests.
+6. **Deployment.** The game is a static site. Cloudflare Pages is connected to this GitHub repo and rebuilds on every push to `master` (`npm run build` → `dist/`), serving it at **https://thefinalexpedition.pages.dev**.
 
 ---
 
@@ -320,13 +407,20 @@ the-final-expedition/
 ├── ASSET_LICENSES.md
 ├── docs/screenshots/         # README images (real in-engine captures)
 ├── public/
-│   ├── assets/models/temp/   # generated character GLBs (Ines, Toby) — replaceable
+│   ├── assets/models/characters/  # the five character GLBs (built by tools/character)
+│   ├── assets/textures/      # ambientCG CC0 surface sets (web-sized)
+│   ├── assets/voice/         # synthesized dialogue lines
 │   └── decoders/             # DRACO / Basis decoders (copied on dev/build)
+├── tools/
+│   ├── character/            # Blender pipeline + one JSON spec per character
+│   ├── textures/             # ambientCG → web texture sets
+│   └── voice/                # Kokoro-82M dialogue synthesis
 ├── scripts/
-│   ├── gen-temp-character.mjs  # builds the rigged + animated character GLBs
 │   ├── playtest.mjs            # end-to-end automated playthrough
-│   ├── readme-shots.mjs        # captures the README screenshots
-│   └── …                       # probes, perf & collision test scripts
+│   ├── audit-chapters.mjs      # per-chapter render/geometry/console audit
+│   ├── hero-frames.mjs         # fixed no-UI shots per chapter + budgets
+│   ├── readme-shots.mjs        # captures the Chapter 1 README screenshots
+│   └── …                       # chapter, collision, softlock, water and cast test scripts
 └── src/
     ├── main/          # boot, Game loop & state machine, pausable GameClock
     ├── chapters/      # Chapter interface, ChapterManager, registry
@@ -362,8 +456,10 @@ the-final-expedition/
 
 - **Story drafts:** the Chapter 2–5 and epilogue beats, collectible text, Marta's recording and the letter are logged in `STORY_BIBLE.md` §14 as rev 1.2 **drafts** awaiting the owner's review.
 - **Visual polish:** Chapter 1 has had the most polish. The later chapters use the same systems and materials, but their hero assets (sculpted cliffs, bespoke props) are still procedural blockouts.
-- **Characters** come from the stylised Quaternius kits and have no facial animation.
+- **Characters** are stylised (Quaternius kits) and have no facial animation.
+- **Waterfalls** still read as one bright sheet; layered sheets and impact foam are the next water upgrade.
 - **Browsers:** tested in Chrome. Firefox and Safari have not been verified.
+- **Networks:** some school, office and ISP filters block `*.pages.dev`; a custom domain would avoid that.
 
 <div align="center">
 
