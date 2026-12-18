@@ -4,7 +4,7 @@
 
 **A cinematic third-person adventure in the browser. Follow a dead woman's letter into a hidden cloud-forest gorge, and find out why the 1958 expedition never came home.**
 
-![The Final Expedition — main menu](docs/screenshots/main-menu.jpg)
+![The Final Expedition — the cast: Ines, Toby, Corwin, Dace and Doña Ayme](docs/screenshots/cast.jpg)
 
 ### 🌐 [**Play now → thefinalexpedition.pages.dev**](https://thefinalexpedition.pages.dev)
 
@@ -213,17 +213,6 @@ All keys except `Esc` can be rebound in **Settings → Controls**.
 
 Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a fictional cloud-forest range, the Cordillera Velada, where the Ysharu, a vanished civilisation of astronomers and water engineers, carved their last city into a gorge.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/river-landing.jpg" alt="River landing"/></td>
-<td width="50%"><img src="docs/screenshots/toby-campfire.jpg" alt="Toby at the campfire"/></td>
-</tr>
-<tr>
-<td><em>The river landing, where the expedition begins.</em></td>
-<td><em>Toby, "heroically guarding the boat".</em></td>
-</tr>
-</table>
-
 **The route**, from south to north:
 
 - **The river landing:** Toby's boat, his campfire, and the start of the trail.
@@ -239,55 +228,6 @@ Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a
 
 ## 🎥 Screenshots
 
-### Exploration
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/jungle-trail.jpg" alt="Jungle trail"/></td>
-<td width="50%"><img src="docs/screenshots/camp-four.jpg" alt="Camp Four"/></td>
-</tr>
-<tr>
-<td><em>Following the trail cut long after 1958.</em></td>
-<td><em>Camp Four, abandoned in a hurry.</em></td>
-</tr>
-</table>
-
-### Traversal
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/cliff-climb.jpg" alt="Climbing the red-rock cliff"/></td>
-<td width="50%"><img src="docs/screenshots/narrow-ledge.jpg" alt="Narrow ledge traversal"/></td>
-</tr>
-<tr>
-<td><em>Climbing the red-rock cliff along the ribbon route.</em></td>
-<td><em>Hugging the wall on the narrow ledge.</em></td>
-</tr>
-</table>
-
-### Environment
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/waterfall.jpg" alt="Waterfall"/></td>
-<td width="50%"><img src="docs/screenshots/gate-drums.jpg" alt="Gate of the Watching Sun"/></td>
-</tr>
-<tr>
-<td><em>The falls at the foot of the cliff.</em></td>
-<td><em>The Gate of the Watching Sun and its three drums.</em></td>
-</tr>
-</table>
-
-### Special Moments
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/gate-opening.jpg" alt="The gate opening"/></td>
-<td width="50%"><img src="docs/screenshots/city-reveal.jpg" alt="The Hollow Meridian"/></td>
-</tr>
-<tr>
-<td><em>The drums lock and the gate begins to sink.</em></td>
-<td><em>"Toby… there's a whole city down there."</em></td>
-</tr>
-</table>
-
-### Later Chapters
 <table>
 <tr>
 <td colspan="2"><img src="docs/screenshots/flooded-passage.jpg" alt="Chapter 5 flooded passage"/></td>
@@ -305,24 +245,7 @@ Chapter 1 takes place in the lower Sael valley at dusk, just after rain. It is a
 </tr>
 </table>
 
-### The Cast
-<img src="docs/screenshots/cast.jpg" alt="Ines, Toby, Corwin, Dace and Doña Ayme"/>
-
-<em>Left to right: Ines, Toby, Corwin, Dace and Doña Ayme (Blender look-dev renders of the in-game models).</em>
-
-### UI
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/intro-title.jpg" alt="Intro title card"/></td>
-<td width="50%"><img src="docs/screenshots/journal.jpg" alt="Journal"/></td>
-</tr>
-<tr>
-<td><em>The opening flyover and title card.</em></td>
-<td><em>Marta's journal, with the rain-damaged sketch of the gate.</em></td>
-</tr>
-</table>
-
-<sub>Screenshots are real in-engine captures on the HIGH preset. The Chapter 1 shots (1600×900) are regenerated with <code>node scripts/readme-shots.mjs</code>, and the later-chapter shots (1280×720) with <code>node scripts/hero-frames.mjs &lt;chapter&gt;</code>, while the dev server is running.</sub>
+<sub>Screenshots are real in-engine captures on the HIGH preset. They are regenerated (1280×720) with <code>node scripts/hero-frames.mjs &lt;chapter&gt;</code>, while the dev server is running.</sub>
 
 ---
 
